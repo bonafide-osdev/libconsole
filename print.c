@@ -11,11 +11,11 @@
 #include "io.h"
 
 // This will need to be locked
-static thread_num console_tn = { INVALID_PID, INVALID_TID };
+static pid_t console_pid = INVALID_PID;
 static lock con_lock = initial_lock;
 
-thread_num get_console(void) {
-	return find_ipc_threadsafe("console", &con_lock, &console_tn);
+pid_t get_console(void) {
+	return find_ipc_threadsafe("console", &con_lock, &console_pid);
 }
 
 // Which console print and printf write to: none yet
@@ -33,8 +33,10 @@ console *console_create(size_2d c_size, const char *c_name){
 	c_create.name_length = c_name_c;
 	memcpy(c_create.name, c_name, c_name_c);
 	c_create.name[c_name_c] = '\0';
-	send_ipc(get_console(),CODE_console_vc_create,&c_create,sizeof(console_vc_create_t),NULL,0);
-	receive_ipc_from(get_console(),NULL,n_console,sizeof(console),NULL,0);
+	struct ipc_mesg ipc_out = { .to = get_console(), .message = CODE_console_vc_create,
+		.copy_data = &c_create, .copy_length = sizeof(console_vc_create_t) };
+	struct ipc_mesg ipc_in = { .copy_data = n_console, .copy_length = sizeof(console) };
+	send_ipc(&ipc_out,&ipc_in);
 	return n_console;
 }
 
@@ -86,12 +88,13 @@ void release_console(void){
 
 // Waits for a key from console c's queue
 int getchar_console(console * c){
-	int temp;
-	u32 code;
+	int temp = 0;
+	struct ipc_mesg ipc_out = { .to = get_console(), .message = CODE_console_get,
+		.copy_data = &c->id, .copy_length = sizeof(int) };
 	do
 	{
-		send_ipc(get_console() , CODE_console_get, &c->id , sizeof(int) , NULL , 0);
-		receive_ipc_from(get_console() , &code , &temp , sizeof(int) , NULL ,  0 );
+		struct ipc_mesg ipc_in = { .copy_data = &temp, .copy_length = sizeof(int) };
+		send_ipc(&ipc_out,&ipc_in);
 	} while (!temp);
 	return temp;
 }
@@ -114,7 +117,10 @@ void print(console *con, const char *string){
 	// Make sure we don't print in the middle of another process
 	// while it's between two print calls
 	//grab_startup_lock();
-	send_ipc(get_console(), CODE_console_print, msg, size, NULL, 0);
+	// (reply_ipc doesn't wait for the console)
+	struct ipc_mesg ipc_out = { .to = get_console(), .message = CODE_console_print,
+		.copy_data = msg, .copy_length = size };
+	reply_ipc(&ipc_out);
 	//release_startup_lock();
 
 	free(msg);
