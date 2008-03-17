@@ -1,5 +1,5 @@
 # libcon: what programs that have consoles need
-C_CODE = main.c backend.c
+C_CODE = main.c backend.c stream.c
 CLEAN = libcon.a
 
 all: libcon.a
