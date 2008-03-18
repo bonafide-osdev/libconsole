@@ -31,3 +31,21 @@ bool con_writes_s(const con *c, const char *data, size_t length){
 bool con_write_s(const con *c, char data){
 	return con_writes_s(c, &data, 1);
 }
+
+int con_read_s(const con *c){
+	console_get_input cgi = {
+		.header = { CONSOLE_GET_INPUT_US, sizeof(cgi) - sizeof(console_packet) },
+		.id = c->conid,
+		.poll = 1,
+	};
+	if(!ipc_reply(con_cap, &cgi, sizeof(cgi), NULL, 0)){
+		return -1;
+	}
+	console_input ci;
+	cap_id from = con_cap;
+	size_t s;
+	while((s = ipc_recv(&from, &ci, sizeof(ci), NULL, 0, true)) == 0){
+		yield(); // (NPM's doesn't wait)
+	}
+	return (s == sizeof(ci) && ci.header.type == CONSOLE_GET_INPUT_US && ci.valid) ? ci.value : -1;
+}
