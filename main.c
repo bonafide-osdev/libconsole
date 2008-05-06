@@ -43,3 +43,12 @@ con *con_create(const char *name, size_2d size){
 	new_con->size = (size_2d){ cca.width, cca.height };
 	return new_con;
 }
+
+bool con_destroy(con *c){
+	console_destroy cd = {
+		.header = { CONSOLE_DESTROY_US, sizeof(cd) - sizeof(console_packet) },
+		.id = c->conid,
+	};
+	free(c);
+	return ipc_reply(con_cap, &cd, sizeof(cd), NULL, 0);
+}
