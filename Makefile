@@ -4,8 +4,9 @@ CLEAN = libcon.a
 
 all: libcon.a
 
-# (svn made a shared library too, but nothing can load those yet)
 LIB_NAME = libcon
+SHARED_LIB = libcon
+SHARED_DEPS = $(STAGING)/lib/libauth.so $(STAGING)/lib/libc.so
 
 INSTALL_LIBS = libcon.a
 
