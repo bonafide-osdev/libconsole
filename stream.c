@@ -57,6 +57,9 @@ bool con_read_key(const con *c, con_key *key){
 int con_read_s(const con *c){
 	con_key key;
 	while(con_read_key(c, &key)){
+		if((key.keymasks & CONSOLE_KP_CTRL) && ((key.value >= 'a' && key.value <= 'z') || (key.value >= 'A' && key.value <= 'Z'))){
+			return key.value & 0x1F; // (ctrl-a is 1)
+		}
 		if(key.value < CONSOLE_KEY_DELETE){
 			return key.value;
 		}
