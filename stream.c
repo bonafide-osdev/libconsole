@@ -32,14 +32,14 @@ bool con_write_s(const con *c, char data){
 	return con_writes_s(c, &data, 1);
 }
 
-int con_read_s(const con *c){
+bool con_read_key(const con *c, con_key *key){
 	console_get_input cgi = {
 		.header = { CONSOLE_GET_INPUT_US, sizeof(cgi) - sizeof(console_packet) },
 		.id = c->conid,
 		.poll = 1,
 	};
 	if(!ipc_reply(con_cap, &cgi, sizeof(cgi), NULL, 0)){
-		return -1;
+		return false;
 	}
 	console_input ci;
 	cap_id from = con_cap;
@@ -47,5 +47,19 @@ int con_read_s(const con *c){
 	while((s = ipc_recv(&from, &ci, sizeof(ci), NULL, 0, true)) == 0){
 		yield(); // (NPM's doesn't wait)
 	}
-	return (s == sizeof(ci) && ci.header.type == CONSOLE_GET_INPUT_US && ci.valid) ? ci.value : -1;
+	if(s != sizeof(ci) || ci.header.type != CONSOLE_GET_INPUT_US || !ci.valid){
+		return false;
+	}
+	*key = (con_key){ .value = ci.value, .scancode = ci.scancode, .keymasks = ci.keymasks };
+	return true;
+}
+
+int con_read_s(const con *c){
+	con_key key;
+	while(con_read_key(c, &key)){
+		if(key.value < CONSOLE_KEY_DELETE){
+			return key.value;
+		}
+	}
+	return -1;
 }
