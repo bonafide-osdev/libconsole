@@ -1,7 +1,7 @@
 //              ---- backend.c ----
 // this source code (making up part of libcon (the user-space library for the Console engine))
-// is copyright 2007-2008 Scott Parlane, ALL RIGHTS RESERVED
-// this code is covered by the BGL (BFOS Global License)
+// is copyright 2007-2008 Scott Parlane
+// SPDX-License-Identifier: LGPL-3.0-only
 
 #include "auth/auth.h"
 
