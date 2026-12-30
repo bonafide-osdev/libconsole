@@ -22,6 +22,8 @@ con *con_create(const char *name, size_2d size){
 		cc->header.data_length = sizeof(console_create) - sizeof(console_packet) + length;
 		cc->width = size.x;
 		cc->height = size.y;
+		const char *place = getenv(CONSOLE_PLACE);
+		cc->place = (place != NULL) ? strtoull(place, NULL, 16) : 0;
 		memcpy(cc->name, name, length);
 		if(ipc_reply(con_cap, cc, sizeof(console_create) + length, NULL, 0)){
 			cap_id from = con_cap;
