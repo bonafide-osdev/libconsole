@@ -54,3 +54,7 @@ bool con_destroy(con *c){
 	free(c);
 	return ipc_reply(con_cap, &cd, sizeof(cd), NULL, 0);
 }
+bool con_lock(void){
+	console_packet cp = { CONSOLE_LOCK_US, 0 };
+	return con_get_console_cap() && ipc_reply(con_cap, &cp, sizeof(cp), NULL, 0);
+}
